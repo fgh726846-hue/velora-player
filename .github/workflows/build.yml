@@ -25,9 +25,22 @@ jobs:
           gradle-version: 8.9
       - name: Accept SDK licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
-      - name: Build
+      - name: Build debug (checks the code)
         working-directory: ${{ env.PROJ }}
-        run: gradle assembleRelease --no-daemon || gradle assembleDebug --no-daemon
+        run: |
+          set +e
+          gradle assembleDebug --no-daemon > build.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            echo "=========== ERRORS ONLY ==========="
+            grep -E "^e: |error:|What went wrong|Could not|FAILED" -A2 build.log | head -80
+            echo "==================================="
+          fi
+          exit $code
+      - name: Build release (smaller APK)
+        continue-on-error: true
+        working-directory: ${{ env.PROJ }}
+        run: gradle assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: Velora-apk
