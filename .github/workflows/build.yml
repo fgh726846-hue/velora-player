@@ -32,9 +32,13 @@ jobs:
           gradle assembleDebug --no-daemon > build.log 2>&1
           code=$?
           if [ $code -ne 0 ]; then
+            msg=$(grep -E "^e: " build.log | sed -E 's#file://[^ ]*/com/velora/player/##' | head -25 | sed ':a;N;$!ba;s/\n/%0A/g')
+            if [ -z "$msg" ]; then
+              msg=$(grep -vE "^\s*$" build.log | tail -30 | sed ':a;N;$!ba;s/\n/%0A/g')
+            fi
+            echo "::error title=SEND THIS TO CLAUDE::$msg"
             echo "=========== ERRORS ONLY ==========="
-            grep -E "^e: |error:|What went wrong|Could not|FAILED" -A2 build.log | head -80
-            echo "==================================="
+            grep -E "^e: |error:|What went wrong" -A2 build.log | head -80
           fi
           exit $code
       - name: Build release (smaller APK)
